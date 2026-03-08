@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON FOCUS TIMER - 極致科技版</title>
+    <style>
+        /* --- 基礎樣式 & 科技感變數 --- */
+        :root {
+            --bg-color: #080a10;
+            --container-bg: rgba(20, 25, 40, 0.6);
+            --text-main: #e0e6ed;
+            --neon-blue: #00f2fe;
+            --neon-purple: #4facfe;
+            --shadow-neon: 0 0 15px rgba(0, 242, 254, 0.5), 0 0 30px rgba(0, 242, 254, 0.2);
+            --font-timer: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(79, 172, 254, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 40%);
+            font-family: 'Segoe UI', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* --- 主容器 (玻璃擬態) --- */
+        .timer-container {
+            background: var(--container-bg);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.05);
+            text-align: center;
+            width: 350px;
+            position: relative;
+        }
+
+        /* --- 模式切換按鈕 --- */
+        .modes {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 50px;
+            padding: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: rgba(224, 230, 237, 0.6);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-main);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, var(--neon-purple) 0%, var(--neon-blue) 100%);
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
+            font-weight: 700;
+        }
+
+        /* --- 計時器顯示 & SVG 進度條 --- */
+        .timer-display-wrapper {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle-bg {
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .progress-ring__circle {
+            stroke: var(--neon-blue);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear;
+            filter: drop-shadow(0 0 8px var(--neon-blue));
+        }
+
+        .time-display {
+            font-size: 64px;
+            font-weight: 200;
+            font-family: 'Courier New', Courier, monospace;
+            letter-spacing: -2px;
+            color: var(--neon-blue);
+            text-shadow: var(--shadow-neon);
+            z-index: 10;
+        }
+
+        /* --- 控制按鈕 --- */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .control-btn:hover {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            box-shadow: var(--shadow-neon);
+            transform: translateY(-2px);
+        }
+
+        .control-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        #start.running {
+            border-color: #ff4757;
+            color: #ff4757;
+            box-shadow: 0 0 15px rgba(255, 71, 87, 0.5);
+        }
+        
+        #start.running:hover {
+            background-color: rgba(255, 71, 87, 0.1);
+        }
+
+        .control-btn svg {
+            fill: currentColor;
+            width: 24px;
+            height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="timer-container">
+        <div class="modes">
+            <button class="mode-btn active" data-time="25">Focus</button>
+            <button class="mode-btn" data-time="5">Short Break</button>
+            <button class="mode-btn" data-time="15">Long Break</button>
+        </div>
+
+        <div class="timer-display-wrapper">
+            <svg class="progress-ring" width="250" height="250">
+                <circle class="progress-ring__circle-bg" stroke-width="8" fill="transparent" r="110" cx="125" cy="125"/>
+                <circle class="progress-ring__circle" stroke-width="8" fill="transparent" r="110" cx="125" cy="125"/>
+            </svg>
+            <div class="time-display" id="time">25:00</div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" id="reset" title="重置">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+            
+            <button class="control-btn" id="start" title="開始/暫停">
+                <svg class="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="pause-icon" viewBox="0 0 24 24" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <audio id="end-sound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+
+    <script>
+        let timer;
+        let isRunning = false;
+        let currentModeTime = 25 * 60;
+        let timeLeft = currentModeTime;
+        
+        const timeDisplay = document.getElementById('time');
+        const startBtn = document.getElementById('start');
+        const resetBtn = document.getElementById('reset');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const circle = document.querySelector('.progress-ring__circle');
+        const endSound = document.getElementById('end-sound');
+        const playIcon = startBtn.querySelector('.play-icon');
+        const pauseIcon = startBtn.querySelector('.pause-icon');
+
+        const radius = circle.r.baseVal.value;
+        const circumference = 2 * Math.PI * radius;
+        
+        circle.style.strokeDasharray = `${circumference} ${circumference}`;
+        circle.style.strokeDashoffset = 0;
+
+        function updateDisplay(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            timeDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            updateProgress(seconds);
+        }
+
+        function updateProgress(seconds) {
+            const percent = seconds / currentModeTime;
+            const offset = circumference * (1 - percent);
+            circle.style.strokeDashoffset = offset;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timer);
+                isRunning = false;
+                startBtn.classList.remove('running');
+                playIcon.style.display = 'block';
+                pauseIcon.style.display = 'none';
+            } else {
+                isRunning = true;
+                startBtn.classList.add('running');
+                playIcon.style.display = 'none';
+                pauseIcon.style.display = 'block';
+
+                timer = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay(timeLeft);
+
+                    if (timeLeft <= 0) {
+                        clearInterval(timer);
+                        endSound.play();
+                        alert('時間到！休息一下或開始新的專注吧。');
+                        resetTimer();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timer);
+            isRunning = false;
+            timeLeft = currentModeTime;
+            startBtn.classList.remove('running');
+            playIcon.style.display = 'block';
+            pauseIcon.style.display = 'none';
+            updateDisplay(timeLeft);
+        }
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentModeTime = parseInt(e.target.dataset.time) * 60;
+                resetTimer();
+            });
+        });
+
+        startBtn.addEventListener('click', toggleTimer);
+        resetBtn.addEventListener('click', resetTimer);
+    </script>
+</body>
+</html>
